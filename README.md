@@ -36,7 +36,9 @@ python3 scripts/build_release.py out 1.5.8       # 更新清单、签名、组�
 ```
 
 依赖 `fonts-noto-core`、`fonts-noto-cjk`、`fonts-noto-color-emoji`；字体路径可用
-`--fonts` / `--cjk` / `--emoji` 覆盖。
+`--fonts` / `--cjk` / `--emoji` 覆盖。发布时把 VERSION 写成 `1.5.8-all` 或
+`1.5.8-lite`，`build_release.py` 会生成 `AERA-Browser-<VERSION>.aerap`，清单版本号
+也随之带后缀，方便区分完整版和精简版。
 
 ## 体积
 
