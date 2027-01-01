@@ -9,6 +9,20 @@ AERA Browser 插件（[AERA-Plugins/browser](https://github.com/AERA-Plugins/bro
 可安装的插件，其余 runtime 成员保持不变。仓库最初只修中文（CJK），现已扩展为
 多语种；1.5.8 是当前的完整构建。
 
+本仓库同时是一个 DSH 技能：`SKILL.md` 带技能 frontmatter，放进
+`~/.dsh/skills/aera-browser-cjk/` 后，DSH 就能按里面的流程自动处理同类问题。
+
+## 目录结构
+
+```
+SKILL.md                   DSH 技能定义 + 给 agent 的精简操作流程
+README.md                  原理、覆盖范围、构建/签名/安装说明
+scripts/unpack_runtime.py  解包 AERAWEB1 容器到真实目录（自动换算符号链接）
+scripts/stage_multilang.py 注入字体 + 生成 fontconfig 多语种配置
+scripts/fix_symlinks.py    打包前的符号链接兜底检查
+scripts/build_release.py   更新 plugin.json、签名、组装 .aerap（含主机策略校验）
+```
+
 ## 覆盖范围
 
 | 文字系统 | 字体 | 覆盖语言（示例） |
@@ -171,6 +185,6 @@ AERA 对 `plugin.json` 有硬性限制，违反时**不会报错，只是插件�
 
 ## 许可
 
-脚本为原创（Apache-2.0）。字体为 Noto（SIL OFL 1.1），许可文本已随 payload
+脚本为原创，MIT 许可（见 `LICENSE`）。字体为 Noto（SIL OFL 1.1），许可文本已随 payload
 放在 `usr/share/licenses/noto-fonts/`。AERA Browser 本体、WPE WebKit、Mesa 等
 第三方组件各自的许可证见上游仓库。
