@@ -121,15 +121,37 @@ fontconfig 配置是 `etc/fonts/conf.d/64-aera-multilang.conf`：
 `payload_sha256`、`expanded_size`、`member_count` 都会变。没有官方私钥时只能用
 临时密钥签，那只证明文件在打包后没被改动。
 
-实测 AERA Recovery 不校验签名，整套替换三个文件能正常启动；但这是未验证的
-信任边界，升级时官方脚本会覆盖该目录。
+AERA 的插件信任模型只有两档：官方签名成功 = `Official`，否则 = `Unofficial`。
+`Unofficial` 不会阻止插件启动：插件管理器会显示琥珀色的 "Unofficial" 和
+"Installed from a local package"，首页图标照常可用；通过文件管理器打开 `.aerap`
+时会出现两次 `Unofficial app warning` 确认，确认后即可安装。
+
+## AERA 主机策略（manifest 校验）
+
+AERA 对 `plugin.json` 有硬性限制，违反时**不会报错，只是插件列表里什么都不显示**
+（截图上就是"未安装任何插件"）。打包脚本 `build_release.py` 已按这些规则校验：
+
+| 字段 | 限制 |
+| --- | --- |
+| `description`（含 `localizations` 里每种语言） | ≤ 320 个 UTF-8 字节 |
+| `name` | ≤ 80 字节 |
+| `version` | ≤ 32 字节 |
+| `payload_size` | ≤ 512 MiB |
+| `member_count` | ≤ 4096 |
+| `min_host_api` | 1–2 |
+| `permissions` | 每项 ≤ 40 字节、小写/数字/连字符，≤ 16 项 |
+
+最容易被忽略的是 **320 字节描述限制**：中文描述每个字占 3 字节，超过约 106 个
+汉字就会被整个 manifest 淘汰。1.5.8 最初就是因此"无法识别"。
 
 ## 安装
 
 插件安装在 `/sdcard/AERA/plugins/browser/`，三个文件：`plugin.json`、
 `plugin.json.sig`、`runtime.xz`。替换前务必备份原版。
 
-也可以直接把 `AERA-Browser-1.5.8.aerap` 交给 AERA 插件管理器安装。
+直接覆盖三个文件不会弹出签名警告（下次启动插件管理器才显示 Unofficial）。
+也可以把 `AERA-Browser-1.5.8.aerap` 交给 AERA 文件管理器安装：会先出现
+`Unofficial app warning`，再出现 `Install unofficial app?`，两次都确认即可。
 
 ## 已知限制
 

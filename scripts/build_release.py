@@ -56,6 +56,22 @@ def main():
     meta['payload_url'] = re.sub(r'/download/v[^/]+/',
                                  '/download/v%s/' % version,
                                  meta.get('payload_url', ''))
+    # AERA's host policy silently drops manifests that break these limits (the
+    # plugin manager then shows "no plugins installed"), so fail loudly here.
+    # Lengths are UTF-8 bytes, not characters.
+    def check(where, text, limit):
+        if len(text.encode('utf-8')) > limit:
+            raise SystemExit(
+                '%s is %d UTF-8 bytes; AERA allows at most %d'
+                % (where, len(text.encode('utf-8')), limit))
+
+    check('description', meta.get('description', ''), 320)
+    check('name', meta.get('name', ''), 80)
+    check('version', version, 32)
+    for locale, entry in meta.get('localizations', {}).items():
+        check('localizations.%s.description' % locale,
+              entry.get('description', ''), 320)
+        check('localizations.%s.name' % locale, entry.get('name', ''), 80)
     with open(template, 'w') as f:
         f.write(json.dumps(meta, indent=2, ensure_ascii=False) + '\n')
 

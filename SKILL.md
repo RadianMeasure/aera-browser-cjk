@@ -1,7 +1,7 @@
 ---
 name: aera-browser-cjk
-description: 修复 AERA Browser 插件里中文/日文/韩文等文字显示方块的问题，并给 payload 注入 Noto 多语种字体（阿拉伯、希伯来、印度诸文字、泰、藏、emoji 等），重新打包成可安装的 .aerap 或直接替换 runtime.xz。用户说 AERA 浏览器「中文显示方块 / 乱码 / 显示不出来」「外文不显示」「browser 插件字体」，或要给浏览器加字体、重打包 AERA 插件 payload 时用本技能。Add multilingual fonts to an AERA plugin runtime and repackage its AERAWEB1 payload.
-whenToUse: AERA Browser 插件里的中文/CJK/阿拉伯/印度文字渲染成方块，或需要改 AERA 插件 payload 里的文件并重新打包。
+description: 修复 AERA Browser 插件里中文/日文/韩文等文字显示方块的问题，并给 payload 注入 Noto 多语种字体（阿拉伯、希伯来、印度诸文字、泰、藏、emoji 等），重新打包成可安装的 .aerap 或直接替换 runtime.xz。用户说 AERA 浏览器「中文显示方块 / 乱码 / 显示不出来」「外文不显示」「browser 插件字体」「签名有问题 / 无法识别 / 插件管理器显示未安装任何插件」，或要给浏览器加字体、重打包 AERA 插件 payload 时用本技能。Add multilingual fonts to an AERA plugin runtime and repackage its AERAWEB1 payload.
+whenToUse: AERA Browser 插件里的中文/CJK/阿拉伯/印度文字渲染成方块，插件管理器不识别自建插件（多为 manifest 超过 320 字节描述等主机策略），或需要改 AERA 插件 payload 里的文件并重新打包。
 ---
 
 # AERA Browser 多语种（含 CJK）字体修复
@@ -112,7 +112,11 @@ FONTCONFIG_FILE=wrapper.conf fc-match 'emoji'                   # Noto Color Emo
 
 **改了 plugin.json 的任何字节，官方签名必然失效**，因为 payload_size / payload_sha256 / expanded_size / member_count 全会变。没有官方私钥就用临时密钥签，只证明文件未被改动。
 
-**实测 AERA Recovery 不校验签名**：把三个文件整套换掉，浏览器能正常启动。但这是未验证的信任边界，升级时官方脚本会覆盖该目录。
+AERA 的信任模型只有 `Official`（官方验签通过）和 `Unofficial`（其它）两档。`Unofficial` 不阻止启动：插件管理器显示琥珀色 "Unofficial" 和 "Installed from a local package"，首页图标照常可用；用文件管理器打开 `.aerap` 会出现两次 `Unofficial app warning` 确认，确认后即可安装。手动覆盖三个文件则完全不弹窗。
+
+## AERA 主机策略（manifest 校验）
+
+`ParsePlugin` 有一组硬性限制，违反时**不报错，插件管理器直接显示"未安装任何插件"**——看起来像签名问题，实际是 manifest 被整份丢弃。限制（长度均按 UTF-8 字节）：`description` / 每种 `localizations.*.description` ≤ 320、`name` ≤ 80、`version` ≤ 32、`payload_size` ≤ 512 MiB、`member_count` ≤ 4096、`min_host_api` 1–2、`permissions` 每项 ≤ 40 且 ≤ 16 项。中文描述超过约 106 个汉字就会触发 320 字节限制。`build_release.py` 已内置这些校验。
 
 ## 安装位置
 
