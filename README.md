@@ -59,8 +59,6 @@ python3 scripts/build_release.py out 1.5.7
 
 改了 `plugin.json` 的任何字节，官方签名必然失效——因为 `payload_size`、`payload_sha256`、`expanded_size`、`member_count` 都会变。没有官方私钥时只能用临时密钥签，那只证明文件在打包后没被改动。
 
-AERA Recovery 本来就是开源 rec，官方声明允许自由安装插件，签名的作用是防止大家下载到被篡改的冒充正版，而不是锁死第三方修改。
-
 ## 安装
 
 插件安装在 `/sdcard/AERA/plugins/browser/`，三个文件：`plugin.json`、`plugin.json.sig`、`runtime.xz`。
