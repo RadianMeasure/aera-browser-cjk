@@ -28,7 +28,7 @@ AERA Browser 插件（[AERA-Plugins/browser](https://github.com/AERA-Plugins/bro
 ```sh
 git clone --depth 1 https://github.com/AERA-Plugins/browser.git   # 提供 source/pack.py
 python3 scripts/unpack_runtime.py runtime.xz staged
-python3 scripts/stage_multilang.py staged        # --no-emoji / --no-bold 可裁剪
+python3 scripts/stage_multilang.py staged        # --cjk-only / --no-emoji / --no-bold 可裁剪
 python3 scripts/fix_symlinks.py staged
 python3 browser/source/pack.py staged out        # 约 5 分钟
 cp browser/plugin.json out/plugin.json
@@ -45,6 +45,9 @@ python3 scripts/build_release.py out 1.5.8       # 更新清单、签名、组�
 | runtime.xz | 65,664,076 B (62.6 MiB) | 40,963,812 B |
 | 解压后 | 253,822,825 B (242.1 MiB) | 210,809,085 B |
 | 成员数 | 521 | 445 |
+
+精简版（`--cjk-only`，只加一个 CJK TTC）：52,182,280 B (49.8 MiB)，解压
+230,312,965 B (219.6 MiB)，448 成员。
 
 `pack.py` 上限是解压后 256 MiB，只剩约 14 MB 余量，加字体前先算。
 

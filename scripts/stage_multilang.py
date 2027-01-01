@@ -106,7 +106,7 @@ def xml_escape(s):
     return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
-def build_conf(emoji):
+def build_conf(emoji, cjk_only=False):
     out = []
     out.append('<?xml version="1.0"?>\n'
                '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n'
@@ -123,19 +123,22 @@ def build_conf(emoji):
             out.append('      <family>%s</family>\n' % xml_escape(p))
         out.append('    </prefer>\n  </alias>\n')
 
-    sans = list(LATIN_FAMILIES)
-    sans += [f for f, _ in CJK_FAMILIES]
-    sans += [f for _, f, _ in SANS_SCRIPTS]
-    if emoji:
-        sans.append('Noto Color Emoji')
-    sans += SYMBOL_FAMILIES
+    sans = [f for f, _ in CJK_FAMILIES]
+    if not cjk_only:
+        sans = list(LATIN_FAMILIES) + sans
+        sans += [f for _, f, _ in SANS_SCRIPTS]
+        if emoji:
+            sans.append('Noto Color Emoji')
+        sans += SYMBOL_FAMILIES
     alias('sans-serif', sans)
     alias('system-ui', sans)
     # No CJK/serif script faces are packaged; point serif at the sans faces so
     # generic serif pages still get real glyphs instead of tofu.
     alias('serif', [f for f, _ in CJK_FAMILIES] +
-          [f for _, f, _ in SANS_SCRIPTS] + SYMBOL_FAMILIES)
-    alias('monospace', CJK_MONO_FAMILIES + [f for _, f, _ in SANS_SCRIPTS])
+          ([] if cjk_only else [f for _, f, _ in SANS_SCRIPTS] +
+           SYMBOL_FAMILIES))
+    alias('monospace', CJK_MONO_FAMILIES +
+          ([] if cjk_only else [f for _, f, _ in SANS_SCRIPTS]))
     if emoji:
         alias('emoji', ['Noto Color Emoji'])
 
@@ -146,9 +149,10 @@ def build_conf(emoji):
     for family, langs in CJK_FAMILIES:
         for lang in langs.split():
             rules.append((lang, family))
-    for _, family, langs in SANS_SCRIPTS:
-        for lang in langs.split():
-            rules.append((lang, family))
+    if not cjk_only:
+        for _, family, langs in SANS_SCRIPTS:
+            for lang in langs.split():
+                rules.append((lang, family))
     for lang, family in rules:
         out.append('  <match target="pattern">\n'
                    '    <test name="lang" compare="contains"><string>%s</string></test>\n'
@@ -171,6 +175,9 @@ def main():
                     default='/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf')
     ap.add_argument('--no-emoji', action='store_true')
     ap.add_argument('--no-bold', action='store_true')
+    ap.add_argument('--cjk-only', action='store_true',
+                    help='仅注入 Noto Sans CJK TTC（中文/日文/韩文），'
+                         '不加其他文字、符号和 emoji，产物最小')
     args = ap.parse_args()
 
     staged = os.path.abspath(args.staged)
@@ -189,33 +196,36 @@ def main():
         added.append(dest_rel)
         total += size
 
-    # Latin / Greek / Cyrillic: 60-latin.conf already prefers "Noto Sans".
-    for suffix in ('-Regular', '-Italic', '-Bold', '-BoldItalic'):
-        add(find_face(args.fonts, 'Noto Sans', suffix),
-            '%s/latin/NotoSans%s.ttf' % (FONT_SUBDIR, suffix.replace('-', '-')))
-
-    # CJK (five proportional + five monospace faces share one TTC).
+    # CJK (five proportional + five monospace faces share one TTC).  Always
+    # included: it is the whole point of the fix, and a single TTC already
+    # covers zh-CN/zh-TW/zh-HK, ja and ko.
     add(args.cjk, '%s/cjk/NotoSansCJK-Regular.ttc' % FONT_SUBDIR)
 
-    # Living scripts: regular + bold.
-    for base, family, _langs in SANS_SCRIPTS:
-        for suffix in ('-Regular', '-Bold'):
-            if suffix == '-Bold' and args.no_bold:
-                continue
-            add(os.path.join(args.fonts, base + suffix + '.ttf'),
-                '%s/scripts/%s%s.ttf' % (FONT_SUBDIR, base, suffix))
+    if not args.cjk_only:
+        # Latin / Greek / Cyrillic: 60-latin.conf already prefers "Noto Sans".
+        for suffix in ('-Regular', '-Italic', '-Bold', '-BoldItalic'):
+            add(find_face(args.fonts, 'Noto Sans', suffix),
+                '%s/latin/NotoSans%s.ttf' % (FONT_SUBDIR, suffix.replace('-', '-')))
 
-    # Symbols / math / music (regular only, bold only for Symbols).
-    for base in ('NotoSansSymbols-Regular', 'NotoSansSymbols-Bold',
-                 'NotoSansSymbols2-Regular', 'NotoSansMath-Regular',
-                 'NotoMusic-Regular'):
-        add(os.path.join(args.fonts, base + '.ttf'),
-            '%s/symbols/%s.ttf' % (FONT_SUBDIR, base))
+        # Living scripts: regular + bold.
+        for base, family, _langs in SANS_SCRIPTS:
+            for suffix in ('-Regular', '-Bold'):
+                if suffix == '-Bold' and args.no_bold:
+                    continue
+                add(os.path.join(args.fonts, base + suffix + '.ttf'),
+                    '%s/scripts/%s%s.ttf' % (FONT_SUBDIR, base, suffix))
 
-    if not args.no_emoji:
-        add(args.emoji, '%s/emoji/NotoColorEmoji.ttf' % FONT_SUBDIR)
+        # Symbols / math / music (regular only, bold only for Symbols).
+        for base in ('NotoSansSymbols-Regular', 'NotoSansSymbols-Bold',
+                     'NotoSansSymbols2-Regular', 'NotoSansMath-Regular',
+                     'NotoMusic-Regular'):
+            add(os.path.join(args.fonts, base + '.ttf'),
+                '%s/symbols/%s.ttf' % (FONT_SUBDIR, base))
 
-    conf = build_conf(not args.no_emoji)
+        if not args.no_emoji:
+            add(args.emoji, '%s/emoji/NotoColorEmoji.ttf' % FONT_SUBDIR)
+
+    conf = build_conf(not args.no_emoji, cjk_only=args.cjk_only)
     conf_path = os.path.join(staged, CONF_PATH)
     os.makedirs(os.path.dirname(conf_path), exist_ok=True)
     with open(conf_path, 'w', encoding='utf-8') as f:
@@ -224,11 +234,17 @@ def main():
 
     lic_dir = os.path.join(staged, LICENSE_DIR)
     os.makedirs(lic_dir, exist_ok=True)
-    for src, name in (
+    license_sources = [
+        ('/usr/share/doc/fonts-noto-cjk/copyright', 'Noto-CJK.copyright'),
+    ]
+    if not args.cjk_only:
+        license_sources = [
             ('/usr/share/doc/fonts-noto-core/copyright', 'Noto-core.copyright'),
-            ('/usr/share/doc/fonts-noto-cjk/copyright', 'Noto-CJK.copyright'),
+        ] + license_sources + [
             ('/usr/share/doc/fonts-noto-color-emoji/copyright',
-             'Noto-ColorEmoji.copyright')):
+             'Noto-ColorEmoji.copyright'),
+        ]
+    for src, name in license_sources:
         if os.path.exists(src):
             shutil.copyfile(src, os.path.join(lic_dir, name))
             os.chmod(os.path.join(lic_dir, name), 0o644)

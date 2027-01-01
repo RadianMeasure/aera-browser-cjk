@@ -50,7 +50,7 @@ AERA Browser 的所有代码都在 `runtime.xz` 里，它运行在隔离 jail �
 # 1. 解开 runtime.xz（自动换算符号链接）
 python3 scripts/unpack_runtime.py runtime.xz staged
 # 2. 注入字体与 fontconfig 配置（--no-emoji / --no-bold 可选）
-python3 scripts/stage_multilang.py staged
+python3 scripts/stage_multilang.py staged   # --cjk-only / --no-emoji / --no-bold
 # 3. 打包前兜底检查
 python3 scripts/fix_symlinks.py staged
 # 4. 重新打包（约 5 分钟，preset 9e + arm64 BCJ）
