@@ -6,7 +6,8 @@ AERA Browser 插件（[AERA-Plugins/browser](https://github.com/AERA-Plugins/bro
 多语种字体和 fontconfig 映射后重打包，其余 runtime 成员不动，当前产物为 1.5.8。
 
 本仓库同时是一个 DSH 技能：`SKILL.md` 带 frontmatter，放进
-`~/.dsh/skills/aera-browser-cjk/` 即可使用。
+`~/.dsh/skills/aera-browser-cjk/` 即可使用。构建好的插件在
+[Releases](https://github.com/RadianMeasure/aera-browser-cjk/releases)。
 
 ## 覆盖
 
