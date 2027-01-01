@@ -101,7 +101,10 @@ AERA 的 `ParsePlugin` 会静默丢弃不合规的 manifest（现象是“未安
 - 只带 CJK 常规体，粗体由 WebKit 合成；未打包 Noto Serif CJK（省约 26 MB）。
 - 代码块里的 CJK 会被语言规则换成正文字体，不等宽；Latin 仍是 DejaVu Sans Mono。
 
-## 许可
+## 许可与非官方声明
 
-脚本 MIT（见 `LICENSE`）；Noto 字体 SIL OFL 1.1，许可文本随 payload 放在
-`usr/share/licenses/noto-fonts/`。AERA Browser 本体、WPE WebKit、Mesa 遵循上游许可。
+脚本 MIT（见 `LICENSE`）；第三方组件许可见 `LICENSES/`：AERA 代码 Apache-2.0、
+WPE WebKit LGPL-2.1、Noto 字体 OFL-1.1、Mesa、DejaVu，以及源码/补丁指引。
+payload 相对官方只增加了字体和 fontconfig，没有修改 WebKit、Mesa 或 worker 二进制。
+
+这是第三方非官方构建，与 AERA Recovery Project 无隶属关系；AERA 会标记 Unofficial。
